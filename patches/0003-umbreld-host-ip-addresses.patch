@@ -1,6 +1,21 @@
+diff --git a/packages/umbreld/source/modules/lan-ingress/lan-ingress.ts b/packages/umbreld/source/modules/lan-ingress/lan-ingress.ts
+index a930119f..aa611caf 100644
+--- a/packages/umbreld/source/modules/lan-ingress/lan-ingress.ts
++++ b/packages/umbreld/source/modules/lan-ingress/lan-ingress.ts
+@@ -398,7 +398,7 @@ export default class LanIngress {
+ 		// (e.g. Tailscale's 100.64.0.0/10 address in kernel TUN mode), which is deliberate:
+ 		// ingress listens on all interfaces, so users who install the Umbrel CA get valid
+ 		// HTTPS over VPN access too.
+-		const ips = new Set(['127.0.0.1', ...getIpAddresses()])
++		const ips = new Set(['127.0.0.1', ...(await getIpAddresses())])
+ 
+ 		return {
+ 			dns: [...names].sort(),
+diff --git a/packages/umbreld/source/modules/system/system.ts b/packages/umbreld/source/modules/system/system.ts
+index 47e67391..e2eb7157 100644
 --- a/packages/umbreld/source/modules/system/system.ts
 +++ b/packages/umbreld/source/modules/system/system.ts
-@@ -753,7 +753,56 @@
+@@ -910,7 +910,56 @@ export async function restoreWiFi(umbreld: Umbreld): Promise<void> {
  }
  
  // Get IP addresses of the device
@@ -58,7 +73,7 @@
  	// Known good interfaces:
  	// - Umbrel Home 2024: enp1s0, wlo1 (predictable naming)
  	// - Raspberry Pi 4/5: end0, wlan0 (custom naming)
-@@ -782,14 +831,16 @@
+@@ -939,14 +988,16 @@ export function getIpAddresses(): string[] {
  		// Non-routable APIPA (169.254.0.0/16), e.g. misconfigured DHCP
  		/^169\.254\./,
  	]
@@ -80,7 +95,7 @@
  			// Omit addresses within excluded ranges
  			.filter((entry) => !excludeAddressRanges.some((expression) => expression.test(entry.address)))
  			// Return remaining addresses
-@@ -797,6 +848,15 @@
+@@ -954,6 +1005,15 @@ export function getIpAddresses(): string[] {
  	)
  }
  
@@ -96,20 +111,11 @@
  type NetworkInterface = {
  	id: string
  	mac: string
---- a/packages/umbreld/source/modules/lan-ingress/lan-ingress.ts
-+++ b/packages/umbreld/source/modules/lan-ingress/lan-ingress.ts
-@@ -384,7 +384,7 @@
- 		// (e.g. Tailscale's 100.64.0.0/10 address in kernel TUN mode), which is deliberate:
- 		// ingress listens on all interfaces, so users who install the Umbrel CA get valid
- 		// HTTPS over VPN access too.
--		const ips = new Set(['127.0.0.1', ...getIpAddresses()])
-+		const ips = new Set(['127.0.0.1', ...(await getIpAddresses())])
- 
- 		return {
- 			dns: [...names].sort(),
+diff --git a/packages/umbreld/source/modules/system/system.unit.test.ts b/packages/umbreld/source/modules/system/system.unit.test.ts
+index 94605c5d..0d268161 100644
 --- a/packages/umbreld/source/modules/system/system.unit.test.ts
 +++ b/packages/umbreld/source/modules/system/system.unit.test.ts
-@@ -5,12 +5,21 @@
+@@ -5,6 +5,7 @@
  import {describe, afterEach, expect, test, vi} from 'vitest'
  
  // Mocks
@@ -117,22 +123,15 @@
  import systemInformation from 'systeminformation'
  import * as execa from 'execa'
  import fse from 'fs-extra'
- 
- import Umbreld from '../../index.js'
--import {getCpuTemperature, getMemoryUsage, getDiskUsage, getDiskUsageByPath, shutdown, reboot} from './system.js'
-+import {
-+	getCpuTemperature,
-+	getMemoryUsage,
-+	getDiskUsage,
-+	getDiskUsageByPath,
+@@ -15,6 +16,7 @@ import {
+ 	getMemoryUsage,
+ 	getDiskUsage,
+ 	getDiskUsageByPath,
 +	getIpAddresses,
-+	shutdown,
-+	reboot,
-+} from './system.js'
- 
- vi.mock('systeminformation')
- vi.mock('execa')
-@@ -163,19 +172,68 @@
+ 	shutdown,
+ 	reboot,
+ 	restoreStaticIp,
+@@ -208,19 +210,68 @@ describe('getMemoryUsage', () => {
  
  // Docker: shutdown stops the Umbrel container and reboot restarts umbreld
  // through the entrypoint, instead of powering off or rebooting the host.
