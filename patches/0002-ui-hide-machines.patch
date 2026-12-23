@@ -1,16 +1,16 @@
 diff --git a/packages/ui/src/components/cmdk-sources.tsx b/packages/ui/src/components/cmdk-sources.tsx
-index ccf49630..56ca54ff 100644
+index 17e3ca26..6e4acf85 100644
 --- a/packages/ui/src/components/cmdk-sources.tsx
 +++ b/packages/ui/src/components/cmdk-sources.tsx
-@@ -25,6 +25,7 @@ import {useNavigate as useFilesNavigate} from '@/features/files/hooks/use-naviga
- import {useSearchFiles} from '@/features/files/hooks/use-search-files'
- import {getLastFilesPath} from '@/features/files/utils/last-files-path'
+@@ -26,6 +26,7 @@ import {
+ import {useNavigate as useFilesNavigate} from '@/features/files/hooks/use-navigate'
+ import {getFilesEntryPath} from '@/features/files/utils/last-files-path'
  import {useMachinesCmdkEntries} from '@/features/machines/cmdk-entries'
 +import {useMachinesAvailable} from '@/features/machines/hooks/use-machines'
  import type {Item as PhotoItem} from '@/features/photos/hooks/use-items'
- import {useDebugInstallRandomApps} from '@/hooks/use-debug-install-random-apps'
- import {useLaunchApp} from '@/hooks/use-launch-app'
-@@ -452,6 +453,7 @@ export function useCmdkEntries(): CmdkEntry[] | null {
+ import {takenAtClock} from '@/features/photos/utils/taken-at'
+ import type {SearchChip, SearchResult, SearchScope} from '@/features/search/types'
+@@ -591,6 +592,7 @@ export function useCmdkEntries(): CmdkEntry[] | null {
  	const {shortcuts} = useShortcuts()
  	const settingsEntries = useSettingsCmdkEntries()
  	const machineEntries = useMachinesCmdkEntries()
@@ -18,15 +18,15 @@ index ccf49630..56ca54ff 100644
  	const loading = userQ.isLoading || availableApps.isLoading || isLoadingUserApps || !userApps || !userAppsKeyed
  	const userId = userQ.data?.userId
  	const isMember = userQ.data?.role === 'member'
-@@ -469,6 +471,7 @@ export function useCmdkEntries(): CmdkEntry[] | null {
+@@ -610,6 +612,7 @@ export function useCmdkEntries(): CmdkEntry[] | null {
  		shortcuts,
  		settingsEntries,
  		machineEntries,
 +		machinesAvailable,
  		userId,
  		isMember,
- 		t,
-@@ -502,7 +505,7 @@ export function useCmdkEntries(): CmdkEntry[] | null {
+ 		hasAppUpdates,
+@@ -649,7 +652,7 @@ export function useCmdkEntries(): CmdkEntry[] | null {
  				icon: systemAppsKeyed['UMBREL_live-usage'].icon,
  				onSelect: () => navigate(systemAppsKeyed['UMBREL_live-usage'].systemAppTo),
  			},
@@ -36,10 +36,10 @@ index ccf49630..56ca54ff 100644
  				: [
  						{
 diff --git a/packages/ui/src/features/files/components/sidebar/index.tsx b/packages/ui/src/features/files/components/sidebar/index.tsx
-index 45c18144..df42d527 100644
+index 0d0ee0c9..824f97df 100644
 --- a/packages/ui/src/features/files/components/sidebar/index.tsx
 +++ b/packages/ui/src/features/files/components/sidebar/index.tsx
-@@ -13,6 +13,7 @@ import {SidebarExternalStorage} from '@/features/files/components/sidebar/sideba
+@@ -14,6 +14,7 @@ import {SidebarExternalStorage} from '@/features/files/components/sidebar/sideba
  import {SidebarFavorites} from '@/features/files/components/sidebar/sidebar-favorites'
  import {SidebarHome} from '@/features/files/components/sidebar/sidebar-home'
  import {SidebarMachines} from '@/features/files/components/sidebar/sidebar-machines'
@@ -55,10 +55,10 @@ index 45c18144..df42d527 100644
 +	const machinesAvailable = useMachinesAvailable({enabled: !isMember})
 +	const showMachines = !hidden.machines && !isMember && machinesAvailable
  
- 	return (
- 		<nav className={cn('flex flex-col', className)} aria-label={t('files-sidebar.navigation')}>
+ 	const viewportRef = useRef<HTMLDivElement>(null)
+ 	const hasMoreBelow = useHasMoreBelow(viewportRef)
 diff --git a/packages/ui/src/features/machines/hooks/use-machines.ts b/packages/ui/src/features/machines/hooks/use-machines.ts
-index a4a6f01f..169c0dab 100644
+index 6d27beaf..11e84d09 100644
 --- a/packages/ui/src/features/machines/hooks/use-machines.ts
 +++ b/packages/ui/src/features/machines/hooks/use-machines.ts
 @@ -117,6 +117,12 @@ export function useMachineCapabilities() {
@@ -75,18 +75,18 @@ index a4a6f01f..169c0dab 100644
  // owner-only listener mounted next to this hook by FloatingIslandContainer.
  export function useInstallingMachines({enabled = true}: {enabled?: boolean} = {}) {
 diff --git a/packages/ui/src/modules/desktop/dock.tsx b/packages/ui/src/modules/desktop/dock.tsx
-index cbeb329d..db4b1fec 100644
+index 15e4bdc6..b014fc97 100644
 --- a/packages/ui/src/modules/desktop/dock.tsx
 +++ b/packages/ui/src/modules/desktop/dock.tsx
-@@ -4,6 +4,7 @@ import {useLocation, useNavigate} from 'react-router-dom'
+@@ -6,6 +6,7 @@ import {useWindowSize} from 'react-use'
  
  import {Glass} from '@/components/ui/glass'
- import {getLastFilesPath} from '@/features/files/utils/last-files-path'
+ import {getFilesEntryPath} from '@/features/files/utils/last-files-path'
 +import {useMachinesAvailable} from '@/features/machines/hooks/use-machines'
  import {useAppsWithUpdates} from '@/hooks/use-apps-with-updates'
  import {useIsMobile} from '@/hooks/use-is-mobile'
  import {useSettingsNotificationCount} from '@/hooks/use-settings-notification-count'
-@@ -72,6 +73,7 @@ export function Dock() {
+@@ -135,6 +136,7 @@ export function Dock() {
  	const {data: user} = trpcReact.user.get.useQuery()
  	const isMember = user?.role === 'member'
  	const isOwner = user?.role === 'owner'
@@ -94,12 +94,12 @@ index cbeb329d..db4b1fec 100644
  
  	const appUpdateCount = appsWithUpdates.length
  
-@@ -139,7 +141,7 @@ export function Dock() {
- 					notificationCount={isMember ? undefined : appUpdateCount}
- 					mouseX={mouseX}
- 				/>
--				{isOwner && (
-+				{isOwner && machinesAvailable && (
- 					<DockItem
- 						iconSize={iconSize}
- 						iconSizeZoomed={iconSizeZoomed}
+@@ -204,7 +206,7 @@ export function Dock() {
+ 						notificationCount={isMember ? undefined : appUpdateCount}
+ 						mouseX={mouseX}
+ 					/>
+-					{isOwner && (
++					{isOwner && machinesAvailable && (
+ 						<DockItem
+ 							iconSize={iconSize}
+ 							iconSizeZoomed={iconSizeZoomed}

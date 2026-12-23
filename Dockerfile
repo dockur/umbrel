@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
-ARG YQ_VERSION=4.24.5
-ARG NODE_VERSION=22.13.0
+ARG YQ_VERSION=4.54.3
+ARG NODE_VERSION=26.15.1
 ARG DEBIAN_VERSION=trixie
-ARG RCLONE_VERSION=1.75.1
+ARG RCLONE_VERSION=1.75.2
 
 # Watchman is pinned to the same Homebrew bottle as umbrelOS
 ARG WATCHMAN_VERSION=2026.05.11.00
@@ -16,7 +16,7 @@ ARG WATCHMAN_HOMEBREW_CORE_COMMIT=a33d7e6eed67d79d55b3d45050c6f45646116393
 
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm AS base
 
-ARG VERSION_ARG="2.0.0"
+ARG VERSION_ARG="2.1.1"
 ADD https://github.com/getumbrel/umbrel.git#${VERSION_ARG} /src
 
 # Apply custom patches (fails loudly when upstream changed underneath them)
