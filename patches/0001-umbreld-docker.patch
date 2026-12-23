@@ -1082,7 +1082,7 @@ index 2fa626df..e3276150 100644
  	'files/watcher.ts': 1,
  	'machines/machines.ts': 4,
 diff --git a/packages/umbreld/source/modules/files/network-storage.ts b/packages/umbreld/source/modules/files/network-storage.ts
-index 75b31dab..5894bbd0 100644
+index 75b31dab..e50fd6af 100644
 --- a/packages/umbreld/source/modules/files/network-storage.ts
 +++ b/packages/umbreld/source/modules/files/network-storage.ts
 @@ -35,53 +35,21 @@ export default class NetworkStorage {
@@ -1143,10 +1143,11 @@ index 75b31dab..5894bbd0 100644
  	}
  
  	// Constantly check if shares are mounted and if not, mount them
-@@ -227,41 +195,7 @@ export default class NetworkStorage {
+@@ -226,42 +194,8 @@ export default class NetworkStorage {
+ 	}
  
  	// Add a new share
- 	async addShare(newShare: Omit<NetworkShare, 'mountPath'>) {
+-	async addShare(newShare: Omit<NetworkShare, 'mountPath'>) {
 -		// Generate mount path
 -		const sanitize = (string: string) => string.replace(/[^a-zA-Z0-9\-\.\' \(\)]/g, '')
 -		const host = sanitize(newShare.host)
@@ -1182,14 +1183,16 @@ index 75b31dab..5894bbd0 100644
 -		})
 -
 -		return share.mountPath
++	async addShare(newShare: Omit<NetworkShare, 'mountPath'>): Promise<string> {
 +		throw new Error('Network storage is not supported in Docker.')
  	}
  
  	// Get a share by mount path
-@@ -274,98 +208,23 @@ export default class NetworkStorage {
+@@ -273,99 +207,24 @@ export default class NetworkStorage {
+ 	}
  
  	// Remove a share
- 	async removeShare(sharePath: string) {
+-	async removeShare(sharePath: string) {
 -		const share = await this.getShare(sharePath)
 -
 -		// Register the app block before any async detach work so a data-root move
@@ -1213,6 +1216,7 @@ index 75b31dab..5894bbd0 100644
 -			releaseClouds()
 -			releaseApps()
 -		}
++	async removeShare(sharePath: string): Promise<boolean> {
 +		throw new Error('Network storage is not supported in Docker.')
  	}
  
@@ -1248,7 +1252,7 @@ index 75b31dab..5894bbd0 100644
  
  	// Discover shares for a given samba server
  	// Used to help the user find share names if they don't already know them
- 	async discoverSharesOnServer(host: string, username: string, password: string) {
+-	async discoverSharesOnServer(host: string, username: string, password: string) {
 -		// TODO: Figure out if we can speed this up
 -		// The command usually returns data quite quickly but then hangs for like 10 seconds
 -		// and returns some weird compatibility error. Is there some way we can disable whatever
@@ -1275,6 +1279,7 @@ index 75b31dab..5894bbd0 100644
 -			.filter((share) => share !== 'IPC$')
 -
 -		return shares
++	async discoverSharesOnServer(host: string, username: string, password: string): Promise<string[]> {
 +		throw new Error('Network storage is not supported in Docker.')
  	}
  
